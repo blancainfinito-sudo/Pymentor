@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PyMentor — Interactive Python Learning Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --bg-card: #1e293b;
+            --bg-hover: #2d3a4f;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-primary: #3b82f6;
+            --accent-secondary: #8b5cf6;
+            --accent-success: #10b981;
+            --accent-warning: #f59e0b;
+            --accent-error: #ef4444;
+            --accent-info: #06b6d4;
+            --border-color: #334155;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.4);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.5);
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 16px;
+            --transition: all 0.2s ease;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            line-height: 1.6;
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-columns: 280px 1fr 380px;
+            height: 100vh;
+            gap: 1px;
+            background: var(--bg-primary);
+        }
+
+        .sidebar {
+            background: var(--bg-secondary);
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border-color);
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            padding: 24px 20px 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .logo-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+            font-weight: 500;
+            letter-spacing: 0.05em;
+        }
+
+        .progress-section {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 15%;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .modules-list {
+            flex: 1;
+            padding: 8px 0;
+        }
+
+        .module-item {
+            margin: 2px 12px;
+            border-radius: var(--radius-md);
+            overflow: hidden;
+        }
+
+        .module-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: var(--transition);
+            border-radius: var(--radius-md);
+            user-select: none;
+        }
+
+        .module-header:hover { background: var(--bg-hover); }
+        .module-header.active {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--accent-primary);
+        }
+
+        .module-title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .module-number {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            background: var(--bg-tertiary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .module-header.active .module-number {
+            background: var(--accent-primary);
+            color: white;
+        }
+
+        .module-name {
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .chevron {
+            transition: transform 0.2s ease;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .chevron.rotated { transform: rotate(90deg); }
+
+        .module-topics {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            padding: 0 16px;
+        }
+
+        .module-topics.expanded {
+            max-height: 500px;
+            padding: 4px 16px 8px;
+        }
+
+        .topic-item {
+            padding: 8px 12px 8px 42px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .topic-item:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .topic-item.active {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--accent-primary);
+        }
+
+        .topic-status {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--bg-tertiary);
+        }
+
+        .topic-status.completed { background: var(--accent-success); }
+
+        .main-panel {
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-primary);
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 20px 28px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .panel-subtitle {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .btn-primary {
+            background: var(--accent-primary);
+            color: white;
+            border-color: var(--accent-primary);
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+            color: white;
+        }
+
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 28px;
+        }
+
+        .code-section {
+            background: var(--bg-secondary);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .code-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .toolbar-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .window-dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .dot-red { background: #ef4444; }
+        .dot-yellow { background: #f59e0b; }
+        .dot-green { background: #10b981; }
+
+        .toolbar-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            margin-left: 8px;
+        }
+
+        .code-textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 16px 20px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: none;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            line-height: 1.7;
+            resize: vertical;
+            outline: none;
+        }
+
+        .code-textarea::placeholder { color: var(--text-muted); }
+
+        .code-actions {
+            padding: 12px 16px;
+            display: flex;
+            gap: 8px;
+            border-top: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+        }
+
+        .analysis-container {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .analysis-container.visible { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .analysis-card {
+            background: var(--bg-secondary);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .analysis-header {
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-tertiary);
+        }
+
+        .analysis-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .icon-concept { background: rgba(59, 130, 246, 0.15); }
+        .icon-breakdown { background: rgba(139, 92, 246, 0.15); }
+        .icon-flow { background: rgba(16, 185, 129, 0.15); }
+        .icon-error { background: rgba(239, 68, 68, 0.15); }
+
+        .analysis-title {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .analysis-body { padding: 20px; }
+
+        .concept-text {
+            color: var(--text-secondary);
+            line-height: 1.8;
+            font-size: 0.95rem;
+        }
+
+        .concept-text strong { color: var(--text-primary); }
+
+        .concept-text code {
+            background: var(--bg-tertiary);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85em;
+            color: var(--accent-info);
+        }
+
+        .line-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .line-row {
+            border-bottom: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+
+        .line-row:last-child { border-bottom: none; }
+        .line-row:hover { background: var(--bg-hover); }
+
+        .line-number {
+            width: 50px;
+            padding: 12px 16px;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            text-align: right;
+            border-right: 1px solid var(--border-color);
+            user-select: none;
+        }
+
+        .line-code {
+            padding: 12px 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .line-explanation {
+            padding: 12px 16px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            border-left: 1px solid var(--border-color);
+            max-width: 300px;
+        }
+
+        .line-row.error .line-number {
+            color: var(--accent-error);
+            font-weight: 600;
+        }
+
+        .line-row.error .line-code {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--accent-error);
+        }
+
+        .flow-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .flow-step {
+            display: flex;
+            align-items: stretch;
+            position: relative;
+        }
+
+        .flow-step:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            left: 24px;
+            top: 48px;
+            width: 2px;
+            height: calc(100% - 24px);
+            background: var(--bg-tertiary);
+        }
+
+        .flow-step.completed::after { background: var(--accent-success); }
+
+        .flow-step-marker {
+            width: 48px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 12px;
+            flex-shrink: 0;
+        }
+
+        .flow-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--bg-tertiary);
+            border: 2px solid var(--border-color);
+            z-index: 1;
+        }
+
+        .flow-step.completed .flow-dot {
+            background: var(--accent-success);
+            border-color: var(--accent-success);
+        }
+
+        .flow-step.active .flow-dot {
+            background: var(--accent-primary);
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2);
+        }
+
+        .flow-content {
+            flex: 1;
+            padding: 8px 0 20px 8px;
+        }
+
+        .flow-step-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 4px;
+        }
+
+        .flow-step-desc {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+
+        .flow-variables {
+            margin-top: 8px;
+            padding: 8px 12px;
+            background: var(--bg-primary);
+            border-radius: var(--radius-sm);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+        }
+
+        .var-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--accent-primary);
+            margin-right: 6px;
+            margin-bottom: 4px;
+        }
+
+        .error-banner {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--accent-error);
+            border-radius: var(--radius-md);
+            padding: 16px 20px;
+            margin-bottom: 20px;
+        }
+
+        .error-title {
+            color: var(--accent-error);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .error-message {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .error-fix {
+            margin-top: 12px;
+            padding: 12px;
+            background: var(--bg-primary);
+            border-radius: var(--radius-sm);
+            border-left: 3px solid var(--accent-success);
+        }
+
+        .error-fix-label {
+            font-size: 0.8rem;
+            color: var(--accent-success);
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .right-panel {
+            background: var(--bg-secondary);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .search-section {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .search-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .search-box { position: relative; }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 14px 10px 38px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+        }
+
+        .search-suggestions {
+            margin-top: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .suggestion-chip {
+            padding: 4px 10px;
+            background: var(--bg-tertiary);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: var(--transition);
+            border: 1px solid transparent;
+        }
+
+        .suggestion-chip:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            border-color: var(--accent-primary);
+        }
+
+        .results-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        .cheat-sheet-card {
+            background: var(--bg-primary);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            margin-bottom: 16px;
+            overflow: hidden;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .cheat-header {
+            padding: 14px 16px;
+            background: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .cheat-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .cheat-category {
+            font-size: 0.75rem;
+            color: var(--accent-primary);
+            font-weight: 500;
+            margin-top: 2px;
+        }
+
+        .cheat-body { padding: 16px; }
+
+        .cheat-syntax {
+            background: var(--bg-secondary);
+            padding: 12px;
+            border-radius: var(--radius-sm);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--accent-info);
+            margin-bottom: 12px;
+            border-left: 3px solid var(--accent-info);
+        }
+
+        .cheat-analogy {
+            background: rgba(139, 92, 246, 0.1);
+            border-left: 3px solid var(--accent-secondary);
+            padding: 12px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 12px;
+        }
+
+        .analogy-label {
+            font-size: 0.75rem;
+            color: var(--accent-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 4px;
+        }
+
+        .analogy-text {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        .cheat-example { margin-top: 12px; }
+
+        .example-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .example-code {
+            background: var(--bg-secondary);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+        }
+
+        .example-code pre {
+            margin: 0;
+            padding: 12px;
+            font-size: 0.8rem;
+            line-height: 1.6;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+
+        .no-results-icon {
+            font-size: 3rem;
+            margin-bottom: 12px;
+            opacity: 0.5;
+        }
+
+        .hljs { background: transparent !important; padding: 0 !important; }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--bg-tertiary); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        @media (max-width: 1200px) {
+            .app-container { grid-template-columns: 260px 1fr 320px; }
+        }
+
+        @media (max-width: 1024px) {
+            .app-container { grid-template-columns: 1fr; }
+            .sidebar, .right-panel { display: none; }
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--bg-tertiary);
+            border-top-color: var(--accent-primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">🐍</div>
+                    <span>PyMentor</span>
+                </div>
+                <div class="logo-subtitle">YOUR PERSONAL PYTHON TUTOR</div>
+            </div>
+            <div class="progress-section">
+                <div class="progress-label">
+                    <span>Course Progress</span>
+                    <span id="progress-text">15%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+            </div>
+            <div class="modules-list" id="modules-list"></div>
+        </aside>
+
+        <main class="main-panel">
+            <div class="panel-header">
+                <div>
+                    <div class="panel-title">🔍 Code Explainer</div>
+                    <div class="panel-subtitle">Paste any Python code to understand how it works</div>
+                </div>
+                <div class="header-actions">
+                    <button class="btn" onclick="loadExample()">
+                        <span>📋</span> Load Example
+                    </button>
+                    <button class="btn" onclick="clearCode()">
+                        <span>🗑️</span> Clear
+                    </button>
+                </div>
+            </div>
+            <div class="main-content">
+                <div class="code-section">
+                    <div class="code-toolbar">
+                        <div class="toolbar-left">
+                            <div class="window-dots">
+                                <div class="dot dot-red"></div>
+                                <div class="dot dot-yellow"></div>
+                                <div class="dot dot-green"></div>
+                            </div>
+                            <span class="toolbar-label">main.py</span>
+                        </div>
+                        <span class="toolbar-label">Python 3.12</span>
+                    </div>
+                    <textarea class="code-textarea" id="code-input"
+                        placeholder="# Paste your Python code here...
+# Example:
+# def factorial(n):
+#     if n <= 1:
+#         return 1
+#     return n * factorial(n - 1)
+# 
+# print(factorial(5))"
+                        spellcheck="false"></textarea>
+                    <div class="code-actions">
+                        <button class="btn btn-primary" onclick="analyzeCode()" id="analyze-btn">
+                            <span>🔍</span> Analyze Code
+                        </button>
+                        <button class="btn" onclick="formatCode()">
+                            <span>✨</span> Format
+                        </button>
+                    </div>
+                </div>
+
+                <div class="analysis-container" id="analysis-container">
+                    <div id="error-section"></div>
+                    <div class="analysis-card">
+                        <div class="analysis-header">
+                            <div class="analysis-icon icon-concept">💡</div>
+                            <div class="analysis-title">What This Code Does</div>
+                        </div>
+                        <div class="analysis-body">
+                            <div class="concept-text" id="concept-explanation"></div>
+                        </div>
+                    </div>
+                    <div class="analysis-card">
+                        <div class="analysis-header">
+                            <div class="analysis-icon icon-breakdown">📋</div>
+                            <div class="analysis-title">Line-by-Line Breakdown</div>
+                        </div>
+                        <div class="analysis-body" style="padding: 0;">
+                            <table class="line-table" id="line-table"></table>
+                        </div>
+                    </div>
+                    <div class="analysis-card" id="flow-card">
+                        <div class="analysis-header">
+                            <div class="analysis-icon icon-flow">🌊</div>
+                            <div class="analysis-title">Execution Flow</div>
+                        </div>
+                        <div class="analysis-body">
+                            <div class="flow-container" id="flow-container"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <aside class="right-panel">
+            <div class="search-section">
+                <div class="search-title">
+                    <span>📚</span> Concept Search
+                </div>
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" class="search-input" id="concept-search"
+                        placeholder="Search concepts, methods, syntax..."
+                        oninput="searchConcepts(this.value)">
+                </div>
+                <div class="search-suggestions" id="suggestions">
+                    <span class="suggestion-chip" onclick="quickSearch('list append')">.append()</span>
+                    <span class="suggestion-chip" onclick="quickSearch('dictionary')">dict</span>
+                    <span class="suggestion-chip" onclick="quickSearch('list comprehension')">comprehension</span>
+                    <span class="suggestion-chip" onclick="quickSearch('lambda')">lambda</span>
+                    <span class="suggestion-chip" onclick="quickSearch('try except')">try/except</span>
+                </div>
+            </div>
+            <div class="results-area" id="results-area">
+                <div class="no-results">
+                    <div class="no-results-icon">🔍</div>
+                    <div>Search for Python concepts</div>
+                    <div style="font-size: 0.85rem; margin-top: 4px;">Try "list", "dict", "for loop", or "class"</div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+
+        const modules = [
+            { id: 1, title: "Fundamentals", topics: ["Variables & Assignment", "Data Types (int, float, str, bool)", "Type Conversion", "Operators (Arithmetic, Comparison, Logical)", "Input/Output (print, input)", "Comments & Documentation"] },
+            { id: 2, title: "Flow Control", topics: ["if / elif / else Statements", "for Loops & Iteration", "while Loops", "break & continue", "Loop Comprehensions", "Match / Case (Python 3.10+)"] },
+            { id: 3, title: "Data Structures", topics: ["Lists & Methods", "Tuples & Immutability", "Dictionaries & Key-Value Pairs", "Sets & Set Operations", "String Manipulation", "Nested Structures"] },
+            { id: 4, title: "Functions & Modularity", topics: ["Function Definition & Call", "Arguments & Parameters", "Return Values", "Scope & Lifetime", "Lambda Functions", "Modules & Imports", "Decorators"] },
+            { id: 5, title: "Object-Oriented Programming", topics: ["Classes & Objects", "__init__ & Attributes", "Methods (Instance, Class, Static)", "Inheritance & super()", "Encapsulation & Properties", "Polymorphism & Dunder Methods"] },
+            { id: 6, title: "Advanced Topics", topics: ["File Handling (open, read, write)", "Exception Handling (try/except/finally)", "Sorting & Search Algorithms", "List/Dict Comprehensions", "Iterators & Generators", "Standard Library (os, sys, json, datetime)", "Virtual Environments & pip"] }
+        ];
+
+        const conceptDB = {
+            "list": {
+                title: "Python Lists",
+                category: "Data Structures",
+                syntax: "my_list = [1, 2, 3]\nmy_list.append(4)\nmy_list[0]  # Access by index",
+                analogy: "Think of a list like a train with numbered cars. Each car holds a value, and you can add, remove, or look inside any car by its number (index). The first car is always number 0!",
+                example: "# Creating a list\nfruits = [\"apple\", \"banana\", \"cherry\"]\n\n# Adding an item\nfruits.append(\"date\")\n\n# Accessing by index (starts at 0!)\nprint(fruits[0])   # \"apple\"\nprint(fruits[-1])  # \"date\" (last item)\n\n# Slicing\nprint(fruits[1:3]) # [\"banana\", \"cherry\"]"
+            },
+            "append": {
+                title: "list.append()",
+                category: "List Methods",
+                syntax: "list.append(element)",
+                analogy: "Like adding a new box to the end of a shelf. The shelf gets longer, and the new box sits right at the end.",
+                example: "shopping = [\"milk\", \"eggs\"]\nshopping.append(\"bread\")\n# Now: [\"milk\", \"eggs\", \"bread\"]\n\n# append() adds ONE item. To add multiple, use extend():\nshopping.extend([\"butter\", \"jam\"])"
+            },
+            "dictionary": {
+                title: "Python Dictionaries",
+                category: "Data Structures",
+                syntax: "my_dict = {\"key\": value}\nmy_dict[\"key\"]  # Access value",
+                analogy: "A real dictionary: you look up a word (key) and find its definition (value). Each word is unique, but definitions can be anything—even other dictionaries!",
+                example: "# Creating a dictionary\nperson = {\n    \"name\": \"Alice\",\n    \"age\": 30,\n    \"city\": \"New York\"\n}\n\n# Accessing values\nprint(person[\"name\"])  # \"Alice\"\n\n# Adding / Updating\nperson[\"job\"] = \"Engineer\"\n\n# Safe access with .get()\nprint(person.get(\"salary\", \"Unknown\"))  # \"Unknown\""
+            },
+            "for loop": {
+                title: "for Loops",
+                category: "Flow Control",
+                syntax: "for item in iterable:\n    # do something",
+                analogy: "Like a librarian going through each book on a shelf, one by one, checking them out or stamping them. The loop handles the 'next book' automatically.",
+                example: "# Iterate over a list\nfruits = [\"apple\", \"banana\", \"cherry\"]\nfor fruit in fruits:\n    print(f\"I like {fruit}\")\n\n# Using range() for numbers\nfor i in range(5):\n    print(i)  # 0, 1, 2, 3, 4\n\n# enumerate() gives index AND value\nfor index, fruit in enumerate(fruits):\n    print(f\"{index}: {fruit}\")"
+            },
+            "while loop": {
+                title: "while Loops",
+                category: "Flow Control",
+                syntax: "while condition:\n    # do something",
+                analogy: "Like a hamster running in a wheel: it keeps going round and round as long as the condition is true. Make sure the condition eventually becomes false, or the hamster runs forever!",
+                example: "# Countdown\ncount = 5\nwhile count > 0:\n    print(count)\n    count -= 1  # Decrement (crucial!)\nprint(\"Blast off!\")\n\n# User input validation\npassword = \"\"\nwhile password != \"secret\":\n    password = input(\"Enter password: \")"
+            },
+            "if else": {
+                title: "if / else Statements",
+                category: "Flow Control",
+                syntax: "if condition:\n    # code\nelif other_condition:\n    # code\nelse:\n    # code",
+                analogy: "Like a traffic light: if it's green, go; elif it's yellow, slow down; else (red), stop. Only one path is taken based on the first true condition.",
+                example: "score = 85\n\nif score >= 90:\n    grade = \"A\"\nelif score >= 80:\n    grade = \"B\"  # This runs!\nelif score >= 70:\n    grade = \"C\"\nelse:\n    grade = \"F\"\n\nprint(f\"Grade: {grade}\")"
+            },
+            "function": {
+                title: "Defining Functions",
+                category: "Functions",
+                syntax: "def function_name(parameters):\n    # code\n    return value",
+                analogy: "Like a recipe card in a cookbook. You write the instructions once (def), then whenever you need that dish, you just call the recipe by name with your ingredients (arguments).",
+                example: "def greet(name, greeting=\"Hello\"):\n    \"\"\"Returns a personalized greeting.\"\"\"\n    return f\"{greeting}, {name}!\"\n\n# Calling the function\nprint(greet(\"Alice\"))           # \"Hello, Alice!\"\nprint(greet(\"Bob\", \"Hi\"))       # \"Hi, Bob!\"\n\n# Docstrings explain what the function does\nprint(greet.__doc__)"
+            },
+            "lambda": {
+                title: "Lambda Functions",
+                category: "Functions",
+                syntax: "lambda args: expression",
+                analogy: "Like a one-line sticky note instead of a full recipe card. Perfect for quick, throwaway operations where you don't need a whole function definition.",
+                example: "# A simple lambda\nsquare = lambda x: x ** 2\nprint(square(5))  # 25\n\n# Common use: sorting\nstudents = [(\"Alice\", 85), (\"Bob\", 92), (\"Charlie\", 78)]\nstudents.sort(key=lambda s: s[1], reverse=True)\n\n# With map()\nnumbers = [1, 2, 3, 4]\nsquared = list(map(lambda x: x**2, numbers))"
+            },
+            "class": {
+                title: "Classes & Objects",
+                category: "OOP",
+                syntax: "class ClassName:\n    def __init__(self, attr):\n        self.attr = attr",
+                analogy: "A class is like a blueprint for a house, and an object is the actual house built from that blueprint. The blueprint defines what rooms (attributes) and features (methods) the house has.",
+                example: "class Dog:\n    def __init__(self, name, breed):\n        self.name = name\n        self.breed = breed\n    \n    def bark(self):\n        return f\"{self.name} says: Woof!\"\n\n# Creating objects (instances)\nbuddy = Dog(\"Buddy\", \"Golden Retriever\")\nprint(buddy.bark())  # \"Buddy says: Woof!\""
+            },
+            "try except": {
+                title: "Exception Handling",
+                category: "Advanced",
+                syntax: "try:\n    # risky code\nexcept ErrorType:\n    # handle error\nfinally:\n    # always runs",
+                analogy: "Like wearing a helmet while biking. The try block is the ride, except is the helmet protecting you if you fall, and finally is checking your bike regardless of whether you fell or not.",
+                example: "try:\n    number = int(input(\"Enter a number: \"))\n    result = 100 / number\nexcept ValueError:\n    print(\"That's not a valid number!\")\nexcept ZeroDivisionError:\n    print(\"Can't divide by zero!\")\nelse:\n    print(f\"Result: {result}\")\nfinally:\n    print(\"Calculation complete.\")"
+            },
+            "list comprehension": {
+                title: "List Comprehensions",
+                category: "Advanced",
+                syntax: "[expression for item in iterable if condition]",
+                analogy: "Like a factory assembly line: for each item coming down the belt, transform it (expression), but only let certain ones through (if condition). The whole thing builds a new list in one clean line.",
+                example: "# Basic: squares of 0-9\nsquares = [x**2 for x in range(10)]\n\n# With condition: even numbers only\nevens = [x for x in range(20) if x % 2 == 0]\n\n# Nested: flatten a matrix\nmatrix = [[1, 2], [3, 4], [5, 6]]\nflat = [num for row in matrix for num in row]\n# Result: [1, 2, 3, 4, 5, 6]"
+            },
+            "file": {
+                title: "File Handling",
+                category: "Advanced",
+                syntax: "with open('file.txt', 'r') as f:\n    data = f.read()",
+                analogy: "Like borrowing a book from a library. The with statement is your library card—it checks out the book (opens the file), lets you read it, and automatically returns it (closes it) even if you forget.",
+                example: "# Reading a file (best practice)\nwith open('data.txt', 'r') as file:\n    content = file.read()\n    # File auto-closes after this block!\n\n# Writing to a file\nwith open('output.txt', 'w') as file:\n    file.write(\"Hello, World!\\n\")\n    file.writelines([\"Line 2\\n\", \"Line 3\\n\"])\n\n# Modes: 'r' (read), 'w' (write), 'a' (append), 'r+' (read+write)"
+            },
+            "tuple": {
+                title: "Tuples",
+                category: "Data Structures",
+                syntax: "my_tuple = (1, 2, 3)\n# or: my_tuple = 1, 2, 3",
+                analogy: "Like a sealed envelope: once you write the address and put the letter inside, you can't change it without tearing it open. Tuples are immutable lists—fast and safe from accidental changes.",
+                example: "# Creating tuples\ncoordinates = (10, 20)\n\n# Unpacking\nx, y = coordinates\n\n# Tuples as dict keys (lists can't be keys!)\nlocations = {\n    (0, 0): \"Origin\",\n    (10, 20): \"Point A\"\n}\n\n# Single item needs a comma!\nsingle = (42,)  # Note the comma"
+            },
+            "set": {
+                title: "Sets",
+                category: "Data Structures",
+                syntax: "my_set = {1, 2, 3}\nmy_set.add(4)",
+                analogy: "Like a jar of unique marbles. If you try to add a marble that's already there, the jar rejects it. Sets automatically handle duplicates and support math operations like union and intersection.",
+                example: "# Creating sets\na = {1, 2, 3, 3, 3}  # Duplicates removed: {1, 2, 3}\n\n# Set operations\nb = {3, 4, 5}\nprint(a | b)  # Union: {1, 2, 3, 4, 5}\nprint(a & b)  # Intersection: {3}\nprint(a - b)  # Difference: {1, 2}\n\n# Fast membership test\nprint(2 in a)  # True (O(1) time!)"
+            },
+            "inheritance": {
+                title: "Inheritance",
+                category: "OOP",
+                syntax: "class Child(Parent):\n    def __init__(self):\n        super().__init__()",
+                analogy: "Like genetic inheritance: a child class gets all the traits (methods/attributes) of the parent, but can develop its own unique traits or override inherited ones. super() is like calling your parent's advice before adding your own.",
+                example: "class Animal:\n    def __init__(self, name):\n        self.name = name\n    \n    def speak(self):\n        return \"Some sound\"\n\nclass Dog(Animal):\n    def __init__(self, name, breed):\n        super().__init__(name)  # Call parent's __init__\n        self.breed = breed\n    \n    def speak(self):  # Override\n        return f\"{self.name} barks!\"\n\ndog = Dog(\"Buddy\", \"Lab\")\nprint(dog.speak())  # \"Buddy barks!\""
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderModules();
+            hljs.highlightAll();
+        });
+
+        function renderModules() {
+            const container = document.getElementById('modules-list');
+            container.innerHTML = modules.map((mod, idx) => `
+                <div class="module-item">
+                    <div class="module-header ${idx === 0 ? 'active' : ''}" onclick="toggleModule(this)">
+                        <div class="module-title-group">
+                            <div class="module-number">${mod.id}</div>
+                            <div class="module-name">${mod.title}</div>
+                        </div>
+                        <span class="chevron">▶</span>
+                    </div>
+                    <div class="module-topics ${idx === 0 ? 'expanded' : ''}">
+                        ${mod.topics.map((topic, tidx) => `
+                            <div class="topic-item ${idx === 0 && tidx === 0 ? 'active' : ''}" onclick="selectTopic(this)">
+                                <div class="topic-status ${idx === 0 && tidx < 2 ? 'completed' : ''}"></div>
+                                <span>${topic}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleModule(header) {
+            const topics = header.nextElementSibling;
+            const chevron = header.querySelector('.chevron');
+
+            document.querySelectorAll('.module-topics.expanded').forEach(el => {
+                if (el !== topics) el.classList.remove('expanded');
+            });
+            document.querySelectorAll('.chevron.rotated').forEach(el => {
+                if (el !== chevron) el.classList.remove('rotated');
+            });
+
+            topics.classList.toggle('expanded');
+            chevron.classList.toggle('rotated');
+
+            document.querySelectorAll('.module-header.active').forEach(el => el.classList.remove('active'));
+            header.classList.add('active');
+        }
+
+        function selectTopic(el) {
+            document.querySelectorAll('.topic-item.active').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+            el.querySelector('.topic-status').classList.add('completed');
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const total = document.querySelectorAll('.topic-item').length;
+            const completed = document.querySelectorAll('.topic-status.completed').length;
+            const pct = Math.round((completed / total) * 100);
+            document.getElementById('progress-text').textContent = pct + '%';
+            document.getElementById('progress-fill').style.width = pct + '%';
+        }
+
+        function analyzeCode() {
+            const code = document.getElementById('code-input').value.trim();
+            if (!code) {
+                alert('Please paste some Python code first!');
+                return;
+            }
+            const btn = document.getElementById('analyze-btn');
+            btn.innerHTML = '<div class="spinner"></div> Analyzing...';
+            btn.disabled = true;
+            setTimeout(() => {
+                performAnalysis(code);
+                btn.innerHTML = '<span>🔍</span> Analyze Code';
+                btn.disabled = false;
+            }, 800);
+        }
+
+        function performAnalysis(code) {
+            const container = document.getElementById('analysis-container');
+            const errorSection = document.getElementById('error-section');
+            const conceptDiv = document.getElementById('concept-explanation');
+            const lineTable = document.getElementById('line-table');
+            const flowContainer = document.getElementById('flow-container');
+            const flowCard = document.getElementById('flow-card');
+
+            container.classList.add('visible');
+            errorSection.innerHTML = '';
+            lineTable.innerHTML = '';
+            flowContainer.innerHTML = '';
+
+            const errors = detectSyntaxErrors(code);
+            if (errors.length > 0) {
+                showErrors(errors, code);
+                conceptDiv.innerHTML = '<span style="color: var(--accent-error)">⚠️ Syntax errors detected. Please fix them before full analysis.</span>';
+                flowCard.style.display = 'none';
+                return;
+            }
+
+            flowCard.style.display = 'block';
+            const lines = code.split('\n');
+            const analysis = generateAnalysis(code, lines);
+
+            conceptDiv.innerHTML = analysis.concept;
+
+            lineTable.innerHTML = analysis.lineBreakdown.map((item, idx) => `
+                <tr class="line-row ${item.error ? 'error' : ''}">
+                    <td class="line-number">${idx + 1}</td>
+                    <td class="line-code"><code class="language-python">${escapeHtml(item.code)}</code></td>
+                    <td class="line-explanation">${item.explanation}</td>
+                </tr>
+            `).join('');
+
+            lineTable.querySelectorAll('code').forEach(block => hljs.highlightElement(block));
+
+            if (analysis.flow.length > 0) {
+                flowContainer.innerHTML = analysis.flow.map((step, idx) => `
+                    <div class="flow-step ${idx === 0 ? 'active' : ''}">
+                        <div class="flow-step-marker">
+                            <div class="flow-dot"></div>
+                        </div>
+                        <div class="flow-content">
+                            <div class="flow-step-title">${step.title}</div>
+                            <div class="flow-step-desc">${step.description}</div>
+                            ${step.variables ? `<div class="flow-variables">${step.variables.map(v => `<span class="var-tag">${v}</span>`).join('')}</div>` : ''}
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                flowCard.style.display = 'none';
+            }
+
+            container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function detectSyntaxErrors(code) {
+            const errors = [];
+            const lines = code.split('\n');
+            let inString = false;
+            let stringChar = '';
+            let parenCount = 0;
+            let bracketCount = 0;
+            let braceCount = 0;
+
+            lines.forEach((line, idx) => {
+                const stripped = line.trim();
+                if (!stripped || stripped.startsWith('#')) return;
+
+                for (let ch of stripped) {
+                    if ((ch === '"' || ch === "'") && !inString) {
+                        inString = true;
+                        stringChar = ch;
+                    } else if (ch === stringChar && inString) {
+                        inString = false;
+                    }
+                }
+
+                for (let ch of stripped) {
+                    if (ch === '(') parenCount++;
+                    if (ch === ')') parenCount--;
+                    if (ch === '[') bracketCount++;
+                    if (ch === ']') bracketCount--;
+                    if (ch === '{') braceCount++;
+                    if (ch === '}') braceCount--;
+                }
+
+                if (parenCount < 0) errors.push({ line: idx + 1, message: "Too many closing parentheses ')'", type: 'syntax' });
+                if (bracketCount < 0) errors.push({ line: idx + 1, message: "Too many closing brackets ']'", type: 'syntax' });
+                if (braceCount < 0) errors.push({ line: idx + 1, message: "Too many closing braces '}'", type: 'syntax' });
+
+                if (stripped.endsWith(':')) {
+                    const nextLine = lines[idx + 1];
+                    if (nextLine !== undefined) {
+                        const nextIndent = nextLine.match(/^(\s*)/)[0].length;
+                        const currentIndent = line.match(/^(\s*)/)[0].length;
+                        if (nextIndent <= currentIndent && nextLine.trim() && !nextLine.trim().startsWith('#')) {
+                            errors.push({ line: idx + 2, message: "Expected indented block after ':'", type: 'indent' });
+                        }
+                    }
+                }
+
+                if (/\b(def|if|elif|else|for|while|class|try|except|finally|with)\s*[^:#\(]*$/.test(stripped) && !stripped.endsWith(':')) {
+                    errors.push({ line: idx + 1, message: "Missing colon ':' at end of statement", type: 'syntax' });
+                }
+
+                if (/\bprint\s+[^(]/.test(stripped) && !stripped.includes('print(')) {
+                    errors.push({ line: idx + 1, message: "print is a function in Python 3. Use print() with parentheses", type: 'syntax' });
+                }
+            });
+
+            if (inString) errors.push({ line: lines.length, message: "Unclosed string literal", type: 'syntax' });
+            if (parenCount > 0) errors.push({ line: lines.length, message: "Unclosed parenthesis '('", type: 'syntax' });
+            if (bracketCount > 0) errors.push({ line: lines.length, message: "Unclosed bracket '['", type: 'syntax' });
+            if (braceCount > 0) errors.push({ line: lines.length, message: "Unclosed brace '{'", type: 'syntax' });
+
+            return errors;
+        }
+
+        function showErrors(errors, code) {
+            const errorSection = document.getElementById('error-section');
+            const lines = code.split('\n');
+
+            errorSection.innerHTML = errors.map(err => {
+                const lineContent = lines[err.line - 1] || '';
+                return `
+                    <div class="error-banner">
+                        <div class="error-title">
+                            <span>❌</span> Syntax Error on Line ${err.line}
+                        </div>
+                        <div class="error-message">${escapeHtml(lineContent.trim())}</div>
+                        <div style="margin-top: 8px; color: var(--accent-error); font-size: 0.85rem;">${err.message}</div>
+                        <div class="error-fix">
+                            <div class="error-fix-label">💡 How to Fix</div>
+                            <div style="color: var(--text-secondary); font-size: 0.85rem;">${getFixSuggestion(err)}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const lineTable = document.getElementById('line-table');
+            lineTable.innerHTML = lines.map((line, idx) => {
+                const hasError = errors.some(e => e.line === idx + 1);
+                return `
+                    <tr class="line-row ${hasError ? 'error' : ''}">
+                        <td class="line-number">${idx + 1}</td>
+                        <td class="line-code"><code class="language-python">${escapeHtml(line)}</code></td>
+                        <td class="line-explanation">${hasError ? '<span style="color: var(--accent-error)">⚠️ Syntax error detected</span>' : '—'}</td>
+                    </tr>
+                `;
+            }).join('');
+            lineTable.querySelectorAll('code').forEach(block => hljs.highlightElement(block));
+        }
+
+        function getFixSuggestion(error) {
+            const msg = error.message.toLowerCase();
+            if (msg.includes('colon')) return "Add a colon ':' at the end of the line. In Python, colons start indented blocks.";
+            if (msg.includes('indent')) return "Add 4 spaces (or 1 tab) at the beginning of this line to create an indented block.";
+            if (msg.includes('parenthes')) return "Ensure every opening '(' has a matching closing ')'.";
+            if (msg.includes('bracket')) return "Ensure every opening '[' has a matching closing ']'.";
+            if (msg.includes('brace')) return "Ensure every opening '{' has a matching closing '}'.";
+            if (msg.includes('string')) return "Close the string with the same quote character you used to open it.";
+            if (msg.includes('print')) return "Use print() as a function: print('hello') instead of print 'hello'.";
+            return "Review the syntax carefully and compare with Python documentation.";
+        }
+
+        function generateAnalysis(code, lines) {
+            let concept = "";
+            let lineBreakdown = [];
+            let flow = [];
+
+            const hasFunction = /\bdef\s+\w+/.test(code);
+            const hasLoop = /\b(for|while)\b/.test(code);
+            const hasConditional = /\b(if|elif|else)\b/.test(code);
+            const hasClass = /\bclass\s+\w+/.test(code);
+            const hasRecursion = /\bdef\s+(\w+).*\b\1\s*\(/.test(code);
+            const hasListComp = /\[.*for.*in.*\]/.test(code);
+            const hasTryExcept = /\btry\b/.test(code) && /\bexcept\b/.test(code);
+            const hasFile = /\bopen\s*\(/.test(code);
+
+            if (hasRecursion) {
+                concept = `<strong>This code uses recursion</strong> — a function that calls itself to solve a problem by breaking it into smaller versions of the same problem. Think of it like Russian nesting dolls: each doll contains a smaller version of itself until you reach the smallest one (the base case).<br><br>`;
+            } else if (hasClass) {
+                concept = `<strong>This code defines a class</strong> — a blueprint for creating objects. Classes bundle data (attributes) and behavior (methods) together. It's like designing a car model before manufacturing actual cars.<br><br>`;
+            } else if (hasFunction && hasLoop) {
+                concept = `<strong>This code combines functions and loops</strong> — modular, reusable blocks of code that process collections of data iteratively. Functions encapsulate logic; loops handle repetition.<br><br>`;
+            } else if (hasFunction) {
+                concept = `<strong>This code defines a function</strong> — a reusable block of code that performs a specific task. Functions help organize code, avoid repetition, and make programs easier to understand and test.<br><br>`;
+            } else if (hasLoop && hasConditional) {
+                concept = `<strong>This code uses flow control</strong> — combining loops (repetition) with conditionals (decision-making) to process data dynamically. The loop iterates through items, and the conditional decides what to do with each one.<br><br>`;
+            } else if (hasLoop) {
+                concept = `<strong>This code uses a loop</strong> — a structure that repeats a block of code multiple times. Loops are essential for processing collections of data or performing repetitive tasks efficiently.<br><br>`;
+            } else if (hasConditional) {
+                concept = `<strong>This code uses conditional logic</strong> — making decisions based on whether certain conditions are true or false. Conditionals allow programs to react differently to different inputs or states.<br><br>`;
+            } else if (hasListComp) {
+                concept = `<strong>This code uses a list comprehension</strong> — a concise, Pythonic way to create lists by transforming and filtering data in a single readable line.<br><br>`;
+            } else if (hasTryExcept) {
+                concept = `<strong>This code handles exceptions</strong> — gracefully managing errors that might occur during execution instead of crashing the program.<br><br>`;
+            } else if (hasFile) {
+                concept = `<strong>This code performs file operations</strong> — reading from or writing to files on your computer. The <code>with</code> statement ensures files are properly closed.<br><br>`;
+            } else {
+                concept = `<strong>This is a Python script</strong> that performs a sequence of operations. Let's break it down line by line to understand exactly what's happening.<br><br>`;
+            }
+
+            if (hasRecursion) {
+                concept += `🔁 <strong>Recursion Pattern:</strong> The function calls itself with a modified argument until it reaches a <em>base case</em> (a condition where it stops calling itself). Without a base case, recursion would continue infinitely.<br><br>`;
+            }
+            if (hasClass) {
+                concept += `🏗️ <strong>OOP Pattern:</strong> The <code>__init__</code> method is the constructor — it runs automatically when you create a new object. <code>self</code> refers to the current instance.<br><br>`;
+            }
+
+            concept += `💡 <strong>Key Takeaway:</strong> This code demonstrates ${hasFunction ? 'modular programming' : hasLoop ? 'iterative processing' : hasConditional ? 'decision-making logic' : 'fundamental Python operations'}. Understanding each component helps you build more complex programs.`;
+
+            lines.forEach((line, idx) => {
+                const stripped = line.trim();
+                let explanation = "";
+
+                if (!stripped) {
+                    explanation = "Empty line (for readability)";
+                } else if (stripped.startsWith('#')) {
+                    explanation = "Comment — ignored by Python, for human readers";
+                } else if (/^def\s+\w+/.test(stripped)) {
+                    const funcName = stripped.match(/^def\s+(\w+)/)[1];
+                    explanation = `Defines function <strong>${funcName}()</strong>. Functions are reusable blocks of code.`;
+                } else if (/^class\s+\w+/.test(stripped)) {
+                    const className = stripped.match(/^class\s+(\w+)/)[1];
+                    explanation = `Defines class <strong>${className}</strong> — a blueprint for creating objects.`;
+                } else if (/^if\s+/.test(stripped)) {
+                    explanation = "Conditional check: if this condition is True, run the indented block below.";
+                } else if (/^elif\s+/.test(stripped)) {
+                    explanation = "Else-if: check this condition only if previous if/elif was False.";
+                } else if (/^else:/.test(stripped)) {
+                    explanation = "Else: run this block if none of the above conditions were True.";
+                } else if (/^for\s+\w+\s+in\s+/.test(stripped)) {
+                    const match = stripped.match(/^for\s+(\w+)\s+in\s+(.+):/);
+                    if (match) {
+                        explanation = `Loop: iterate through each item in <strong>${match[2]}</strong>, assigning it to <strong>${match[1]}</strong> each time.`;
+                    } else {
+                        explanation = "For loop: iterate over a sequence of items.";
+                    }
+                } else if (/^while\s+/.test(stripped)) {
+                    explanation = "While loop: repeat the block as long as this condition remains True.";
+                } else if (/^return\b/.test(stripped)) {
+                    explanation = "Return: exit the function and send this value back to the caller.";
+                } else if (/^print\s*\(/.test(stripped)) {
+                    explanation = "Output: display the result in the console/terminal.";
+                } else if (/=/.test(stripped) && !/==/.test(stripped) && !/>=/.test(stripped) && !/<=/.test(stripped) && !/!=/.test(stripped)) {
+                    const varName = stripped.split('=')[0].trim();
+                    explanation = `Assignment: store the value on the right in the variable <strong>${varName}</strong>.`;
+                } else if (/\b\w+\s*\(/.test(stripped)) {
+                    const funcCall = stripped.match(/\b(\w+)\s*\(/)[1];
+                    explanation = `Function call: execute <strong>${funcCall}()</strong> with the provided arguments.`;
+                } else {
+                    explanation = "Python statement executed sequentially.";
+                }
+
+                lineBreakdown.push({ code: line, explanation: explanation, error: false });
+            });
+
+            if (hasFunction) {
+                flow.push({
+                    title: "Function Definition",
+                    description: "The function is defined with its parameters. Nothing executes yet — it's just stored in memory.",
+                    variables: ["Function stored in memory"]
+                });
+            }
+            if (hasLoop) {
+                flow.push({
+                    title: "Loop Initialization",
+                    description: hasConditional ? "The loop begins, and each iteration checks both the loop condition and any nested conditionals." : "The loop begins iterating over the sequence.",
+                    variables: ["Iterator initialized"]
+                });
+            }
+            if (hasConditional) {
+                flow.push({
+                    title: "Condition Evaluation",
+                    description: "The program evaluates the condition. If True, the 'if' block runs; if False, it skips to 'elif' or 'else'.",
+                    variables: ["Boolean check"]
+                });
+            }
+            flow.push({
+                title: "Execution & Output",
+                description: "The program completes its execution path and produces results.",
+                variables: ["Results computed"]
+            });
+
+            return { concept, lineBreakdown, flow };
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function loadExample() {
+            const example = `def factorial(n):
+    if n <= 1:
+        return 1
+    return n * factorial(n - 1)
+
+print(factorial(5))`;
+            document.getElementById('code-input').value = example;
+        }
+
+        function clearCode() {
+            document.getElementById('code-input').value = '';
+            document.getElementById('analysis-container').classList.remove('visible');
+        }
+
+        function formatCode() {
+            const textarea = document.getElementById('code-input');
+            const lines = textarea.value.split('\n');
+            let indentLevel = 0;
+            const formatted = lines.map(line => {
+                const stripped = line.trim();
+                if (stripped.startsWith('return') || stripped.startsWith('break') || stripped.startsWith('continue') || stripped.startsWith('pass') || stripped.startsWith('raise')) {
+                    indentLevel = Math.max(0, indentLevel - 1);
+                }
+                const result = '    '.repeat(indentLevel) + stripped;
+                if (stripped.endsWith(':')) indentLevel++;
+                return result;
+            }).join('\n');
+            textarea.value = formatted;
+        }
+
+        function searchConcepts(query) {
+            const resultsArea = document.getElementById('results-area');
+            if (!query.trim()) {
+                resultsArea.innerHTML = `
+                    <div class="no-results">
+                        <div class="no-results-icon">🔍</div>
+                        <div>Search for Python concepts</div>
+                        <div style="font-size: 0.85rem; margin-top: 4px;">Try "list", "dict", "for loop", or "class"</div>
+                    </div>`;
+                return;
+            }
+
+            const queryLower = query.toLowerCase();
+            const matches = Object.entries(conceptDB).filter(([key, val]) => 
+                key.includes(queryLower) || 
+                val.title.toLowerCase().includes(queryLower) ||
+                val.category.toLowerCase().includes(queryLower)
+            );
+
+            if (matches.length === 0) {
+                resultsArea.innerHTML = `
+                    <div class="no-results">
+                        <div class="no-results-icon">😕</div>
+                        <div>No results for "${escapeHtml(query)}"</div>
+                        <div style="font-size: 0.85rem; margin-top: 4px;">Try a different search term</div>
+                    </div>`;
+                return;
+            }
+
+            resultsArea.innerHTML = matches.map(([key, data]) => `
+                <div class="cheat-sheet-card">
+                    <div class="cheat-header">
+                        <div class="cheat-title">${data.title}</div>
+                        <div class="cheat-category">${data.category}</div>
+                    </div>
+                    <div class="cheat-body">
+                        <div class="cheat-syntax">${escapeHtml(data.syntax)}</div>
+                        <div class="cheat-analogy">
+                            <div class="analogy-label">💡 Real-World Analogy</div>
+                            <div class="analogy-text">${data.analogy}</div>
+                        </div>
+                        <div class="cheat-example">
+                            <div class="example-label">📝 Code Example</div>
+                            <div class="example-code">
+                                <pre><code class="language-python">${escapeHtml(data.example)}</code></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            resultsArea.querySelectorAll('code').forEach(block => hljs.highlightElement(block));
+        }
+
+        function quickSearch(term) {
+            document.getElementById('concept-search').value = term;
+            searchConcepts(term);
+        }
+    </script>
+</body>
+</html>
